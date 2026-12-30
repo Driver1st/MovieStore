@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieStore </title>
+    <link href="/vendor/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/vendor/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+
+        .toolbar-sticky {
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+            background: #ffffff;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .movie-row {
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        .movie-row:hover {
+            background-color: #f1f5f9;
+        }
+
+        .expanded-row {
+            background-color: #f8fafc;
+        }
+
+        .poster-box {
+            width: 240px;
+            height: 135px;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #fff;
+            font-weight: 700;
+            padding: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .play-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .poster-box:hover .play-overlay {
+            background: rgba(0, 0, 0, 0.55);
+        }
+
+        .gallery-poster {
+            height: 160px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 700;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="toolbar-sticky shadow-sm py-3 px-4 mb-4">
+        <div class="container-fluid">
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-2">
+                    <label for="regionSelect" class="form-label small text-muted mb-1 fw-semibold">Language /
+                        Region</label>
+                    <select id="regionSelect" class="form-select form-select-sm">
+                        <option value="en_US" selected>English (USA)</option>
+                        <option value="de">Deutsch (Germany)</option>
+                        <option value="ru"> Русский (Russian)</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label for="seedInput" class="form-label small text-muted mb-1 fw-semibold">Seed (48-bit+)</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="seedInput" class="form-control font-monospace" value="589324710948215">
+                        <button class="btn btn-outline-secondary" type="button" id="randomSeedBtn"
+                            title="Generate Random Seed">
+                            <i class="bi bi-shuffle"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label for="likesInput" class="form-label small text-muted mb-1 fw-semibold">
+                        Likes: <span id="likesValDisplay" class="text-primary">2.5</span>
+                    </label>
+                    <input type="range" class="form-range" id="likesInput" min="0" max="10" step="0.1" value="2.5">
+                </div>
+
+                <div class="col-6 col-md-2">
+                    <label for="reviewsInput" class="form-label small text-muted mb-1 fw-semibold">
+                        Reviews: <span id="reviewsValDisplay" class="text-primary">1.5</span>
+                    </label>
+                    <input type="range" class="form-range" id="reviewsInput" min="0" max="10" step="0.1" value="1.5">
+                </div>
+                <div class="col-12 col-md-3 d-flex justify-content-md-end gap-2 mt-2 mt-md-0">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="View switch">
+                        <input type="radio" class="btn-check" name="viewMode" id="btnTableView" autocomplete="off"
+                            checked>
+                        <label class="btn btn-outline-primary" for="btnTableView" title="Table View">
+                            <i class="bi bi-table"></i> Table
+                        </label>
+
+                        <input type="radio" class="btn-check" name="viewMode" id="btnGalleryView" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="btnGalleryView" title="Gallery View">
+                            <i class="bi bi-grid-3x3-gap"></i> Gallery
+                        </label>
+                    </div>
+
+                    <button id="exportZipBtn" class="btn btn-success btn-sm"
+                        title="Export current page trailers as ZIP">
+                        <i class="bi bi-file-earmark-zip"></i> Export
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container-fluid px-4 pb-5">
+        <div id="tableViewSection">
+            <div class="card shadow-sm border-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 60px;">#</th>
+                                <th>Title</th>
+                                <th>Actors</th>
+                                <th style="width: 90px;">Year</th>
+                                <th style="width: 150px;">Genre</th>
+                            </tr>
+                        </thead>
+                        <tbody id="moviesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <nav class="d-flex justify-content-between align-items-center mt-3">
+                <span class="text-muted small">Page <strong id="currentPageLabel">1</strong> (Click any row to expand
+                    trailer & reviews)</span>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item" id="prevPageItem">
+                        <button class="page-link" id="prevPageBtn">&laquo; Previous</button>
+                    </li>
+                    <li class="page-item active"><span class="page-link" id="pageIndicator">1</span></li>
+                    <li class="page-item">
+                        <button class="page-link" id="nextPageBtn">Next &raquo;</button>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        <div id="galleryViewSection" class="d-none">
+            <div class="row g-4" id="moviesGalleryGrid"></div>
+            <div id="scrollSentinel" class="text-center py-4 text-muted">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                Loading more movies...
+            </div>
+        </div>
+    </main>
+    <div class="modal fade" id="trailerModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary py-2">
+                    <h5 class="modal-title fs-6" id="trailerModalTitle">Trailer</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0 d-flex justify-content-center bg-black">
+                    <canvas id="trailerCanvas" width="800" height="450" class="w-100"
+                        style="max-height: 450px;"></canvas>
+                </div>
+                <div class="modal-footer border-secondary py-2 justify-content-between">
+                    <span class="small text-secondary" id="trailerMetaInfo"></span>
+                    <button type="button" class="btn btn-sm btn-outline-light" id="replayTrailerBtn">
+                        <i class="bi bi-arrow-clockwise"></i> Replay
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/vendor/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/vendor/jszip/dist/jszip.min.js"></script>
+    <script src="trailer.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
